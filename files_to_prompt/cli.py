@@ -4,6 +4,8 @@ from fnmatch import fnmatch
 
 import click
 
+from files_to_prompt.notebook import clear_notebook
+
 global_index = 1
 
 EXT_TO_LANG = {
@@ -17,6 +19,7 @@ EXT_TO_LANG = {
     "css": "css",
     "xml": "xml",
     "json": "json",
+    "ipynb": "json",
     "yaml": "yaml",
     "yml": "yaml",
     "sh": "bash",
@@ -106,6 +109,15 @@ def process_file(path, writer, claude_xml, markdown, line_numbers):
         warning_message = f"Warning: Skipping file {path} due to UnicodeDecodeError"
         click.echo(click.style(warning_message, fg="red"), err=True)
         return
+    if path.endswith(".ipynb"):
+        try:
+            content = clear_notebook(content)
+        except ValueError:
+            warning_message = (
+                f"Warning: Including file {path} without clearing "
+                "because it is not a valid nbformat 4 notebook"
+            )
+            click.echo(click.style(warning_message, fg="red"), err=True)
     print_path(writer, path, content, claude_xml, markdown, line_numbers)
 
 
