@@ -191,6 +191,12 @@ You can mix and match paths from command line arguments and stdin:
 find . -mtime -1 | files-to-prompt README.md
 ```
 
+### Jupyter notebooks
+
+Jupyter notebooks (`.ipynb` files) are always cleared before they are included in the output: cell outputs, execution counts, attachments, widget state and other metadata are removed, while the source of every cell and the notebook's language are kept. The result is still a valid notebook. Your notebook files on disk are never modified.
+
+Notebooks that cannot be cleared, because they are not valid JSON or use a format older than nbformat 4, are included unchanged and a warning is shown on stderr.
+
 ### Claude XML Output
 
 Anthropic has provided [specific guidelines](https://docs.anthropic.com/claude/docs/long-context-window-tips) for optimally structuring prompts to take advantage of Claude's extended context window.

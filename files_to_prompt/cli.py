@@ -4,6 +4,8 @@ from fnmatch import fnmatch
 
 import click
 
+from files_to_prompt.notebook import clear_notebook
+
 global_index = 1
 
 EXT_TO_LANG = {
@@ -17,6 +19,7 @@ EXT_TO_LANG = {
     "css": "css",
     "xml": "xml",
     "json": "json",
+    "ipynb": "json",
     "yaml": "yaml",
     "yml": "yaml",
     "sh": "bash",
@@ -98,6 +101,26 @@ def print_as_markdown(writer, path, content, line_numbers):
     writer(f"{backticks}")
 
 
+def process_file(path, writer, claude_xml, markdown, line_numbers):
+    try:
+        with open(path, "r") as f:
+            content = f.read()
+    except UnicodeDecodeError:
+        warning_message = f"Warning: Skipping file {path} due to UnicodeDecodeError"
+        click.echo(click.style(warning_message, fg="red"), err=True)
+        return
+    if path.endswith(".ipynb"):
+        try:
+            content = clear_notebook(content)
+        except ValueError:
+            warning_message = (
+                f"Warning: Including file {path} without clearing "
+                "because it is not a valid nbformat 4 notebook"
+            )
+            click.echo(click.style(warning_message, fg="red"), err=True)
+    print_path(writer, path, content, claude_xml, markdown, line_numbers)
+
+
 def process_path(
     path,
     extensions,
@@ -112,12 +135,7 @@ def process_path(
     line_numbers=False,
 ):
     if os.path.isfile(path):
-        try:
-            with open(path, "r") as f:
-                print_path(writer, path, f.read(), claude_xml, markdown, line_numbers)
-        except UnicodeDecodeError:
-            warning_message = f"Warning: Skipping file {path} due to UnicodeDecodeError"
-            click.echo(click.style(warning_message, fg="red"), err=True)
+        process_file(path, writer, claude_xml, markdown, line_numbers)
     elif os.path.isdir(path):
         for root, dirs, files in os.walk(path):
             if not include_hidden:
@@ -155,21 +173,7 @@ def process_path(
 
             for file in sorted(files):
                 file_path = os.path.join(root, file)
-                try:
-                    with open(file_path, "r") as f:
-                        print_path(
-                            writer,
-                            file_path,
-                            f.read(),
-                            claude_xml,
-                            markdown,
-                            line_numbers,
-                        )
-                except UnicodeDecodeError:
-                    warning_message = (
-                        f"Warning: Skipping file {file_path} due to UnicodeDecodeError"
-                    )
-                    click.echo(click.style(warning_message, fg="red"), err=True)
+                process_file(file_path, writer, claude_xml, markdown, line_numbers)
 
 
 def read_paths_from_stdin(use_null_separator):
