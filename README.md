@@ -17,6 +17,12 @@ Install this tool using `pip`:
 pip install files-to-prompt
 ```
 
+To pick files interactively with `--tui`, install the optional `tui` extra:
+
+```bash
+pip install 'files-to-prompt[tui]'
+```
+
 ## Usage
 
 To use `files-to-prompt`, provide the path to one or more files or directories you want to process:
@@ -96,6 +102,12 @@ This will output the contents of every file, with each file preceded by its rela
 
   ```bash
   find . -name "*.py" -print0 | files-to-prompt --null
+  ```
+
+- `--tui`: Pick the files to include from a tree in the terminal. See [Picking files in the terminal](#picking-files-in-the-terminal).
+
+  ```bash
+  files-to-prompt path/to/directory --tui
   ```
 
 ### Example
@@ -190,6 +202,26 @@ You can mix and match paths from command line arguments and stdin:
 # Include files modified in the last day, and also include README.md
 find . -mtime -1 | files-to-prompt README.md
 ```
+
+### Picking files in the terminal
+
+With `--tui` you choose what to include from a tree of one folder, which defaults to the current directory:
+
+```bash
+files-to-prompt --tui -o output.txt
+files-to-prompt path/to/directory --tui --cxml | pbcopy
+```
+
+Everything starts unticked. These keys are available:
+
+- <kbd>↑</kbd> / <kbd>↓</kbd>: move
+- <kbd>space</kbd>: tick or untick a file, or everything in a folder
+- <kbd>Enter</kbd>: output the ticked files
+- <kbd>q</kbd> / <kbd>Esc</kbd>: cancel without any output
+
+Folders are marked `[x]` when everything in them is ticked and `[~]` when only some of it is.
+
+The tree respects `-e/--extension`, `--ignore`, `--ignore-files-only` and `--include-hidden`. It never shows binary files, `node_modules`, `__pycache__` or folders with nothing to pick. `.gitignore` files are not used in this mode.
 
 ### Jupyter notebooks
 

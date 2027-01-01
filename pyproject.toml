@@ -23,4 +23,9 @@ CI = "https://github.com/simonw/files-to-prompt/actions"
 files-to-prompt = "files_to_prompt.cli:cli"
 
 [project.optional-dependencies]
-test = ["pytest"]
+tui = ["textual"]
+test = ["pytest", "pytest-asyncio", "textual"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

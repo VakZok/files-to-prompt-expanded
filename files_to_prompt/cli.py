@@ -189,6 +189,17 @@ def read_paths_from_stdin(use_null_separator):
     return [p for p in paths if p]
 
 
+def select_paths(root, **filters):
+    try:
+        from files_to_prompt.selection import select_files
+    except ModuleNotFoundError:
+        raise click.UsageError(
+            "--tui needs an optional dependency. "
+            "Install it with: pip install 'files-to-prompt[tui]'"
+        )
+    return select_files(root, **filters)
+
+
 @click.command()
 @click.argument("paths", nargs=-1, type=click.Path(exists=True))
 @click.option("extensions", "-e", "--extension", multiple=True)
@@ -248,6 +259,11 @@ def read_paths_from_stdin(use_null_separator):
     is_flag=True,
     help="Use NUL character as separator when reading from stdin",
 )
+@click.option(
+    "--tui",
+    is_flag=True,
+    help="Pick the files to include from a tree of one folder, default .",
+)
 @click.version_option()
 def cli(
     paths,
@@ -261,6 +277,7 @@ def cli(
     markdown,
     line_numbers,
     null,
+    tui,
 ):
     """
     Takes one or more paths to files or directories and outputs every file,
@@ -306,6 +323,23 @@ def cli(
     # Combine paths from arguments and stdin
     paths = [*paths, *stdin_paths]
 
+    if tui:
+        if stdin_paths or len(paths) > 1 or not all(map(os.path.isdir, paths)):
+            raise click.UsageError(
+                "--tui takes exactly one folder, and no paths from stdin"
+            )
+        paths = select_paths(
+            paths[0] if paths else ".",
+            extensions=extensions,
+            ignore_patterns=ignore_patterns,
+            ignore_files_only=ignore_files_only,
+            include_hidden=include_hidden,
+        )
+        if paths is None:
+            return
+        # What was ticked is exactly what is included
+        ignore_gitignore = True
+
     gitignore_rules = []
     writer = click.echo
     fp = None
@@ -332,7 +366,7 @@ def cli(
             markdown,
             line_numbers,
         )
-    if claude_xml:
+    if claude_xml and paths:
         writer("</documents>")
     if fp:
         fp.close()
